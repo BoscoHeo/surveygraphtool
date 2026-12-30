@@ -452,6 +452,7 @@ function chartOpts(yTitle, isPie, showScale) {
             legend: { display: isPie, position: 'bottom', labels: { color: '#A7A9BE', font: { family: "'Noto Sans KR'", size: 13 }, padding: 16, usePointStyle: true } },
             datalabels: {
                 color: '#fff', font: { family: "'Noto Sans KR'", weight: 'bold', size: 13 },
+                backgroundColor: '#071747', borderRadius: 4, padding: 3,
                 formatter: (v, ctx) => {
                     if (isPie) { const t = ctx.dataset.data.reduce((a,b)=>a+b,0); return t > 0 ? (v/t*100).toFixed(1)+'%' : ''; }
                     return v > 0 ? v+'명' : '';
