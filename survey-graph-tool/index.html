@@ -3,14 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>📊 우리반 설문조사 그래프 만들기</title>
+    <title>보스코쌤 · 우리반 설문조사 그래프 만들기</title>
     <meta name="description" content="6학년 수학 여러가지 그래프 단원 - 설문조사 및 그래프 제작 도구">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
     <!-- ==================== 헤더 ==================== -->
@@ -21,15 +18,15 @@
                 <h1>우리반 그래프 만들기</h1>
             </div>
             <nav class="header-nav">
-                <button class="nav-btn" data-page="home" id="nav-home">
+                <button class="nav-btn" data-page="home" id="nav-home" aria-label="홈">
                     <span class="nav-icon">🏠</span>
                     <span class="nav-text">홈</span>
                 </button>
-                <button class="nav-btn" data-page="create" id="nav-create">
+                <button class="nav-btn" data-page="create" id="nav-create" aria-label="만들기">
                     <span class="nav-icon">✏️</span>
                     <span class="nav-text">만들기</span>
                 </button>
-                <button class="nav-btn" data-page="mysurveys" id="nav-mysurveys">
+                <button class="nav-btn" data-page="mysurveys" id="nav-mysurveys" aria-label="내 설문">
                     <span class="nav-icon">📋</span>
                     <span class="nav-text">내 설문</span>
                 </button>
