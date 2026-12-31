@@ -1,6 +1,6 @@
 /* ===== App State ===== */
 const APP = {
-    surveys: JSON.parse(localStorage.getItem('surveys') || '[]'),
+    surveys: [],
     current: null,
     chart: null,
     presentChart: null,
@@ -23,7 +23,56 @@ const toast = (msg, type='') => {
     $('#toast-container').appendChild(t);
     setTimeout(() => t.remove(), 3000);
 };
-const saveSurveys = () => localStorage.setItem('surveys', JSON.stringify(APP.surveys));
+// Keep the original bytes until a validated, explicit change succeeds.
+let surveySnapshot;
+function validSurvey(row, importing = false) {
+    const label = (v, limit) => typeof v === 'string' && v.trim() && (!importing || v.length <= limit);
+    return row && label(row.title, 50) &&
+        (row.author == null || (typeof row.author === 'string' && (!importing || row.author.length <= 20))) &&
+        (row.created == null || (typeof row.created === 'string' && (!importing || row.created.length <= 64))) &&
+        Array.isArray(row.options) && row.options.length >= 2 && row.options.length <= 8 &&
+        row.options.every(v => label(v, 20)) &&
+        Array.isArray(row.votes) && row.votes.length === row.options.length &&
+        row.votes.every(n => Number.isSafeInteger(n) && n >= 0 && n <= (importing ? 1000000 : Math.floor(Number.MAX_SAFE_INTEGER / 8)));
+}
+try {
+    const raw = localStorage.getItem('surveys');
+    const rows = raw === null ? [] : JSON.parse(raw);
+    const ids = new Set();
+    if (!Array.isArray(rows) || !rows.every(row => {
+        if (!validSurvey(row) || typeof row.id !== 'string' || !row.id || ids.has(row.id)) return false;
+        ids.add(row.id);
+        return true;
+    })) throw new Error();
+    APP.surveys = rows;
+    surveySnapshot = raw;
+} catch {
+    document.addEventListener('DOMContentLoaded', () =>
+        toast('기존 설문을 읽을 수 없어 덮어쓰기를 중단했습니다. 원본은 그대로 유지됩니다.', 'error'));
+}
+
+function saveSurveys() {
+    try {
+        if (surveySnapshot === undefined || localStorage.getItem('surveys') !== surveySnapshot ||
+            !APP.surveys.every(row => validSurvey(row)) ||
+            new Set(APP.surveys.map(row => row.id)).size !== APP.surveys.length) throw new Error();
+        const next = JSON.stringify(APP.surveys);
+        localStorage.setItem('surveys', next);
+        surveySnapshot = next;
+        return true;
+    } catch {
+        const currentId = APP.current?.id;
+        APP.surveys = JSON.parse(surveySnapshot ?? '[]');
+        APP.current = APP.surveys.find(row => row.id === currentId) || null;
+        // Rebind buttons to the restored objects before a retry.
+        if (APP.current && $('#page-vote').classList.contains('active')) {
+            renderVoteButtons();
+            updateVoteLiveBar();
+        }
+        toast('저장하지 못했습니다. 다른 창의 변경이나 저장 공간을 확인하고 새로고침하세요.', 'error');
+        return false;
+    }
+}
 
 /* ===== Navigation ===== */
 function goPage(name) {
@@ -137,7 +186,7 @@ function createSurvey() {
         created: new Date().toLocaleDateString('ko-KR')
     };
     APP.surveys.push(survey);
-    saveSurveys();
+    if (!saveSurveys()) return;
     toast('설문이 만들어졌어요! 🎉', 'success');
     // Reset form
     $('#survey-title').value = '';
@@ -174,7 +223,7 @@ function renderSurveyList() {
         card.className = 'survey-card';
         card.innerHTML = `<div class="survey-card-info">
             <h4>${esc(s.title)}</h4>
-            <p>👤 ${esc(s.author)} · 📅 ${s.created} · 🗳️ ${total}명 응답</p>
+            <p>👤 ${esc(s.author)} · 📅 ${esc(s.created || '')} · 🗳️ ${total}명 응답</p>
         </div>
         <div class="survey-card-actions">
             <button class="btn btn-sm btn-primary open-btn">열기</button>
@@ -192,7 +241,7 @@ function esc(s) { const d = document.createElement('div'); d.textContent = s; re
 function deleteSurvey(id) {
     if (!confirm('정말 삭제할까요?')) return;
     APP.surveys = APP.surveys.filter(s => s.id !== id);
-    saveSurveys();
+    if (!saveSurveys()) return;
     renderSurveyList();
     toast('삭제되었습니다', 'success');
 }
@@ -222,9 +271,11 @@ function renderVoteButtons() {
         btn.innerHTML = `<span class="vote-btn-count">${s.votes[i]}</span>
             <span class="vote-btn-label">${esc(opt)}</span>`;
         btn.addEventListener('click', e => {
+            if (s.votes[i] >= 1000000) return toast('항목당 최대 100만 표까지 추가할 수 있습니다.', 'error');
             s.votes[i]++;
-            saveSurveys();
+            if (!saveSurveys()) return;
             btn.querySelector('.vote-btn-count').textContent = s.votes[i];
+            renderManualInputs();
             updateVoteCount();
             updateVoteLiveBar();
             // Ripple
@@ -248,7 +299,7 @@ function renderManualInputs() {
         const row = document.createElement('div');
         row.className = 'manual-row';
         row.innerHTML = `<label>${esc(opt)}</label>
-            <input type="number" min="0" max="999" value="${s.votes[i]}" data-idx="${i}">`;
+            <input type="number" min="0" max="1000000" value="${s.votes[i]}" data-idx="${i}">`;
         c.appendChild(row);
     });
 }
@@ -289,7 +340,7 @@ function switchVoteMode(mode) {
 function resetVotes() {
     if (!confirm('투표를 초기화할까요?')) return;
     APP.current.votes = new Array(APP.current.options.length).fill(0);
-    saveSurveys();
+    if (!saveSurveys()) return;
     renderVoteButtons();
     updateVoteLiveBar();
     renderManualInputs();
@@ -298,11 +349,12 @@ function resetVotes() {
 
 function applyManual() {
     const inputs = $$('#manual-inputs input');
-    inputs.forEach(inp => {
-        const idx = parseInt(inp.dataset.idx);
-        APP.current.votes[idx] = Math.max(0, parseInt(inp.value) || 0);
-    });
-    saveSurveys();
+    if (inputs.length !== APP.current.options.length || [...inputs].some(inp =>
+        !inp.value || !Number.isSafeInteger(inp.valueAsNumber) || inp.valueAsNumber < 0 || inp.valueAsNumber > 1000000)) {
+        return toast('각 항목에 0부터 100만까지의 정수를 입력하세요.', 'error');
+    }
+    APP.current.votes = [...inputs].map(inp => inp.valueAsNumber);
+    if (!saveSurveys()) return;
     renderVoteButtons();
     updateVoteLiveBar();
     toast('입력값이 적용되었습니다!', 'success');
@@ -310,7 +362,7 @@ function applyManual() {
 }
 
 function saveCurrent() {
-    saveSurveys();
+    if (!saveSurveys()) return;
     toast('저장되었습니다! 💾', 'success');
 }
 
@@ -495,6 +547,11 @@ function renderPictograph(containerId) {
     const max = Math.max(...s.votes);
     const c = $(`#${containerId}`);
     c.innerHTML = '';
+    if (max > 2000) {
+        c.textContent = '그림이 너무 많아 숫자로 표시합니다. ' +
+            s.options.map((opt, i) => opt + ' ' + s.votes[i] + '명').join(' · ');
+        return;
+    }
     const bigUnit = max >= 20 ? 10 : max >= 10 ? 5 : max >= 5 ? 2 : 1;
     const smallUnit = 1;
     const icon = APP.icons[Math.floor(Math.random()*APP.icons.length)];
@@ -567,15 +624,24 @@ function saveToFile() {
 function loadFromFile(e) {
     const file = e.target.files[0];
     if (!file) return;
+    if (file.size > 256 * 1024) {
+        e.target.value = '';
+        toast('256KB 이하의 설문 파일만 열 수 있습니다.', 'error');
+        return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => toast('파일을 읽을 수 없습니다.', 'error');
     reader.onload = ev => {
         try {
-            const data = JSON.parse(ev.target.result);
-            if (!data.title || !data.options || !data.votes) throw new Error();
-            data.id = Date.now().toString();
-            if (!data.created) data.created = new Date().toLocaleDateString('ko-KR');
+            const input = JSON.parse(ev.target.result);
+            if (!validSurvey(input, true)) throw new Error();
+            const data = {
+                id: Date.now().toString(), title: input.title, author: input.author ?? '',
+                created: input.created || new Date().toLocaleDateString('ko-KR'),
+                options: input.options, votes: input.votes
+            };
             APP.surveys.push(data);
-            saveSurveys();
+            if (!saveSurveys()) return;
             toast('설문을 불러왔습니다! 📂', 'success');
             openSurvey(data.id);
         } catch { toast('올바른 설문 파일이 아닙니다', 'error'); }

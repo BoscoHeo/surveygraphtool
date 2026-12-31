@@ -146,7 +146,7 @@ const Builder = {
             h += `<div class="bb-val" id="bbv-${i}">0명</div></div>`;
         });
         h += '</div></div><div class="bb-labels">';
-        s.options.forEach(o => h += `<div class="bb-lb">${o}</div>`);
+        s.options.forEach(o => h += `<div class="bb-lb">${esc(o)}</div>`);
         h += '</div>';
 
         container.innerHTML = h;
@@ -343,7 +343,7 @@ const Builder = {
                             <div class="bp-check-item">
                                 <span>
                                     <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${self.colors[i%8]};margin-right:8px;vertical-align:middle;"></span>
-                                    <strong>${opt}</strong>
+                                    <strong>${esc(opt)}</strong>
                                 </span>
                                 <span class="bp-check-status yet">
                                     ✍️ ${studentPct.toFixed(1)}%
@@ -356,7 +356,7 @@ const Builder = {
                             <div class="bp-check-item">
                                 <span>
                                     <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${self.colors[i%8]};margin-right:8px;vertical-align:middle;"></span>
-                                    <strong>${opt}</strong>
+                                    <strong>${esc(opt)}</strong>
                                 </span>
                                 <span class="bp-check-status ${isOk ? 'ok' : 'wrong'}">
                                     ${isOk ? `✅ ${studentPct.toFixed(1)}% (정답!)` : `❌ ${studentPct.toFixed(1)}% (정답: ${targetPct.toFixed(1)}%)`}
@@ -594,7 +594,7 @@ const Builder = {
         h += '</div>';
 
         h += '<div class="bb-labels" style="padding-left:38px">';
-        s.options.forEach(o => h += `<div class="bb-lb">${o}</div>`);
+        s.options.forEach(o => h += `<div class="bb-lb">${esc(o)}</div>`);
         h += '</div>';
 
         h += '<svg id="line-svg" class="line-svg"></svg>';
@@ -770,7 +770,7 @@ const Builder = {
             for (let j = 0; j < v.small; j++) iconHtml += `<span class="picto-sm-icon">${icon}</span>`;
 
             h += `<div class="bp-pr">
-                <span class="bp-pr-label">${opt}</span>
+                <span class="bp-pr-label">${esc(opt)}</span>
                 <div class="bp-pr-icons" id="picto-icons-${i}">${iconHtml || '<span class="picto-empty">—</span>'}</div>
                 <div class="bp-pr-dual-btns">
                     <div class="bp-btn-group">
