@@ -176,7 +176,6 @@ function createSurvey() {
     inputs.forEach(inp => { const v = inp.value.trim(); if (v) options.push(v); });
 
     if (!title) { toast('설문 제목을 입력하세요!', 'error'); return; }
-    if (!author) { toast('조사자 이름을 입력하세요!', 'error'); return; }
     if (options.length < 2) { toast('선택지를 2개 이상 입력하세요!', 'error'); return; }
 
     const survey = {
@@ -223,7 +222,7 @@ function renderSurveyList() {
         card.className = 'survey-card';
         card.innerHTML = `<div class="survey-card-info">
             <h4>${esc(s.title)}</h4>
-            <p>👤 ${esc(s.author)} · 📅 ${esc(s.created || '')} · 🗳️ ${total}명 응답</p>
+            <p>${s.author ? esc(s.author) + " · " : ""}📅 ${esc(s.created || '')} · 🗳️ ${total}명 응답</p>
         </div>
         <div class="survey-card-actions">
             <button class="btn btn-sm btn-primary open-btn">열기</button>
@@ -253,7 +252,7 @@ function openSurvey(id) {
     APP.current = s;
     goPage('vote');
     $('#vote-title').textContent = s.title;
-    $('#vote-author').textContent = s.author;
+    $('#vote-author').textContent = s.author || '';
     renderVoteButtons();
     renderManualInputs();
     updateVoteLiveBar();
@@ -388,7 +387,7 @@ function renderGraphs() {
     const s = APP.current;
     if (!s) return;
     $('#graph-title').textContent = `📊 ${s.title}`;
-    $('#graph-subtitle').textContent = `조사자: ${s.author} · 총 ${s.votes.reduce((a,b)=>a+b,0)}명 응답`;
+    $('#graph-subtitle').textContent = `${s.author ? s.author + " · " : ""}총 ${s.votes.reduce((a,b)=>a+b,0)}명 응답`;
     renderDataTable();
     APP.currentGraphType = 'bar';
     APP.mode = 'build';
@@ -578,7 +577,7 @@ function startPresentation() {
     goPage('present');
     $('#page-present').classList.add('active');
     $('#present-title').textContent = APP.current.title;
-    $('#present-author').textContent = `조사자: ${APP.current.author}`;
+    $('#present-author').textContent = APP.current.author || '';
     renderDataTable('present-data-table-body', null);
     renderPresentSlide();
 }

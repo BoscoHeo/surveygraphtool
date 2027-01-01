@@ -128,8 +128,9 @@
                         <div class="char-count"><span id="title-count">0</span>/50</div>
                     </div>
                     <div class="form-group">
-                        <label for="survey-author">👤 조사자 이름</label>
-                        <input type="text" id="survey-author" placeholder="예: 김민수" maxlength="20">
+                        <label for="survey-author">모둠명 (선택)</label>
+                        <input type="text" id="survey-author" placeholder="예시  해바라기 모둠" maxlength="20" autocomplete="off" aria-describedby="author-hint">
+                        <small id="author-hint">비워도 됩니다. 이름과 학번은 적지 마세요.</small>
                     </div>
                     <div class="form-group">
                         <label>📝 선택지 (2~8개)</label>
@@ -182,7 +183,7 @@
             <div class="page-container">
                 <div class="page-header">
                     <h2 id="vote-title">설문 제목</h2>
-                    <p id="vote-subtitle">조사자: <span id="vote-author"></span></p>
+                    <p id="vote-subtitle"><span id="vote-author"></span></p>
                 </div>
                 <div class="vote-mode-tabs">
                     <button class="tab-btn active" data-mode="click" id="tab-click-vote">🖱️ 클릭 투표</button>
@@ -339,6 +340,6 @@
     <div id="toast-container" class="toast-container"></div>
 
     <script src="builder.js?v=6"></script>
-    <script src="app.js?v=7"></script>
+    <script src="app.js?v=8"></script>
 </body>
 </html>
